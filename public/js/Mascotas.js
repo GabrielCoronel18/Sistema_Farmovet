@@ -88,19 +88,16 @@ function cargarCatalogos() {
 	});
 }
 
-function escaparHtml(valor) {
-	return String(valor ?? "").replace(/[&<>"']/g, caracter => ({
-		"&": "&amp;",
-		"<": "&lt;",
-		">": "&gt;",
-		'"': "&quot;",
-		"'": "&#39;"
-	})[caracter]);
-}
+
 
 function renderizarAntecedente(valor, tipo) {
-	if (tipo !== "display") return valor || "Ninguna";
-	return `<span class="badge ${valor ? "bg-success" : "bg-secondary"}">${escaparHtml(valor || "Ninguna")}</span>`;
+	const texto = valor || "Ninguna";
+	if (tipo !== "display") return texto;
+
+	const badge = document.createElement("span");
+	badge.className = `badge ${valor ? "bg-success" : "bg-secondary"}`;
+	badge.textContent = texto;
+	return badge.outerHTML;
 }
 
 const columnasMascotas = [
@@ -118,7 +115,7 @@ const columnasMascotas = [
 		className: "table-light td-nowrap td-left",
 		render: (_, tipo, mascota) => {
 			const cliente = `${mascota.cedula_cliente ?? ""} - ${mascota.nombre_cliente ?? ""}`;
-			return tipo === "display" ? escaparHtml(cliente) : cliente;
+			return tipo === "display" ? renderTexto.display(cliente) : cliente;
 		}
 	},
 	{ data: "alergias", className: "table-light", render: renderizarAntecedente },
@@ -132,10 +129,11 @@ if (tieneAcciones) {
 		className: "table-light text-nowrap mascotas-acciones",
 		orderable: false,
 		searchable: false,
-		render: id => `<button type="button" class="btn btn-sm btn-success btn-actualizar" value="${escaparHtml(id)}" data-bs-toggle="modal" data-bs-target="#ModalAgregar">Actualizar</button>
-			<button type="button" class="btn btn-sm btn-danger btn-eliminar" value="${escaparHtml(id)}">Eliminar</button>`
+		render: id => `<button type="button" class="btn btn-sm btn-success btn-actualizar" value="${id}" data-bs-toggle="modal" data-bs-target="#ModalAgregar">Actualizar</button>
+			<button type="button" class="btn btn-sm btn-danger btn-eliminar" value="${id}">Eliminar</button>`
 	});
 }
+
 
 const tabla = tablaMascotas.DataTable({
 	serverSide: true,

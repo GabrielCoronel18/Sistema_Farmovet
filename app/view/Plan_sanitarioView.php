@@ -136,14 +136,18 @@
                     
                     <div class="row g-3 align-items-end">
                         <div class="col-md-2">
-                            <label class="form-label fw-semibold" style="color: #673ab7;">ID Mascota</label>
-                            <input type="number" name="id_mascota" id="id_mascota_edit" class="form-control" required>
-                            <div class="invalid-feedback">Ingrese un ID de mascota válido.</div>
+                            <label class="form-label fw-semibold" style="color: #673ab7;">Mascota</label>
+                            <select name="id_mascota" id="id_mascota_edit" class="form-control" required>
+                                <option value="">Seleccione una mascota</option>
+                            </select>
+                            <div class="invalid-feedback">Seleccione una mascota válida.</div>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold" style="color: #673ab7;">ID Medicamento</label>
-                            <input type="number" name="id_medicamento" id="id_medicamento_edit" class="form-control" required>
-                            <div class="invalid-feedback">Ingrese un ID de medicamento válido.</div>
+                            <label class="form-label fw-semibold" style="color: #673ab7;">Medicamento</label>
+                            <select name="id_medicamento" id="id_medicamento_edit" class="form-control" required>
+                                <option value="">Seleccione un medicamento</option>
+                            </select>
+                            <div class="invalid-feedback">Seleccione un medicamento válido.</div>
                         </div>
                         <div class="col-md-3">
                             <label class="form-label fw-semibold" style="color: #673ab7;">Fecha Aplicación</label>
@@ -215,14 +219,18 @@
           <div class="modal-body">
                 <input type="hidden" name="action_form" value="registrar">
                 <div class="mb-3">
-                    <label class="form-label fw-semibold" style="color: #673ab7;">ID Mascota</label>
-                    <input type="number" name="id_mascota" class="form-control" placeholder="ID registrado de la mascota" required>
-                    <div class="invalid-feedback">Ingrese un ID de mascota válido.</div>
+                    <label class="form-label fw-semibold" style="color: #673ab7;">Mascota</label>
+                    <select class="form-control" name="id_mascota" required>
+                        <option value="">Seleccione una mascota</option>
+                    </select>
+                    <div class="invalid-feedback">Ingrese una mascota válida.</div>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-semibold" style="color: #673ab7;">ID Medicamento</label>
-                    <input type="number" name="id_medicamento" class="form-control" placeholder="ID registrado del medicamento" required>
-                    <div class="invalid-feedback">Ingrese un ID de medicamento válido.</div>
+                    <label class="form-label fw-semibold" style="color: #673ab7;">Medicamento</label>
+                    <select class="form-control" name="id_medicamento" required>
+                        <option value="">Seleccione un medicamento</option>
+                    </select>
+                    <div class="invalid-feedback">Ingrese un medicamento válido.</div>
                 </div>
                 <div class="mb-3">
                     <label class="form-label fw-semibold" style="color: #673ab7;">Fecha Aplicación</label>
@@ -251,13 +259,11 @@
 <script src="public/datatables/datatables.min.js"></script>
 <script src="public/bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js"></script>
 <script src="public/js/sweetalert2.min.js"></script>
+<script src="public/js/ajax.js"></script>
 <script src="public/js/Validate/PlanSanitarioValidation.js"></script>
 <script src="public/js/responsive.js"></script>
 
 <script>
-    let registrosLocales = [];
-    let campoIdMascotaEdit = document.getElementById('id_mascota_edit');
-    let campoIdMedicamentoEdit = document.getElementById('id_medicamento_edit');
     const tieneAcciones = document.getElementById('acciones') !== null;
     const tablaPlanes = $('#tabla-planes-sanitarios');
 
@@ -270,6 +276,40 @@
             "'": '&#39;'
         })[caracter]);
     }
+    function obtenerCatalogos(){
+        const datos = new FormData();
+        datos.append('obtenerCatalogos', '1');
+        return peticionAjax(datos, null, (xhr, status, error) => {
+            console.error('Error en la petición AJAX:', error);
+        }).then(respuesta => {
+            if (
+                respuesta.status !== 'success'
+                || !Array.isArray(respuesta.data?.mascotas)
+                || !Array.isArray(respuesta.data?.medicamentos)
+            ) {
+                throw new Error(respuesta.mensaje || 'El servidor devolvió catálogos inválidos.');
+            }
+
+            respuesta.data.mascotas.forEach(mascota => {
+                $('select[name="id_mascota"]').each(function () {
+                    this.add(new Option(mascota.nombre, mascota.id_mascota));
+                });
+            });
+
+            respuesta.data.medicamentos.forEach(medicamento => {
+                $('select[name="id_medicamento"]').each(function () {
+                    this.add(new Option(medicamento.nombre_medicamento, medicamento.id_medicamento));
+                });
+            });
+
+            return true;
+        }).catch(error => {
+            console.error('No se pudieron cargar los catálogos:', error);
+            Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudieron cargar mascotas y medicamentos.' });
+            return false;
+        });
+    }
+    const catalogosCargados = obtenerCatalogos();
 
     const columnasPlanes = [
         {
@@ -362,7 +402,6 @@
                     if (data.error || !Array.isArray(data.data)) {
                         throw new Error(data.error || 'El servidor devolvió un formato de respuesta inválido.');
                     }
-                    registrosLocales = data.data;
                     actualizarNotificaciones(Number(data.pendingCount) || 0);
                     callback(data);
                 })
@@ -378,7 +417,7 @@
         tabla.search(this.value).draw();
     });
 
-    // Actualiza el círculo rojo del sidebar y la barra de alerta superior
+
     function actualizarNotificaciones(contador) {
         const badgeSidebar = document.getElementById('badge-alertas-sidebar');
         const bannerAlerta = document.getElementById('banner-alerta');
@@ -448,6 +487,10 @@
                     text: data.mensaje || 'Verifica los datos ingresados.' 
                 });
             }
+        })
+        .catch(error => {
+            console.error('No se pudo guardar el plan sanitario:', error);
+            Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudo procesar el plan sanitario.' });
         });
     }
 
@@ -455,17 +498,50 @@
         document.getElementById('form-modal-plan').reset();
     }
 
-    function prepararEdicion(id) {
-        const registro = registrosLocales.find(r => r.id_plan == id);
-        if (registro) {
+    function seleccionarCatalogo(select, id, nombre) {
+        const valor = String(id);
+        if (![...select.options].some(option => option.value === valor)) {
+            select.add(new Option(`${nombre} (inactivo)`, valor));
+        }
+        select.value = valor;
+    }
+
+    async function prepararEdicion(id) {
+        if (!await catalogosCargados) return;
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const moduloUrl = urlParams.get('url') || 'PlanSanitario';
+        const formData = new FormData();
+        formData.append('obtenerPorId', '1');
+        formData.append('id_plan', id);
+
+        try {
+            const response = await fetch(`?url=${moduloUrl}`, { method: 'POST', body: formData });
+            const resultado = await response.json();
+            if (!response.ok || resultado.status !== 'success' || !resultado.data) {
+                throw new Error(resultado.mensaje || 'No se encontró el plan sanitario.');
+            }
+
+            const registro = resultado.data;
             document.getElementById('id_plan_edit').value = registro.id_plan;
-            document.getElementById('id_mascota_edit').value = registro.id_mascota;
-            document.getElementById('id_medicamento_edit').value = registro.id_medicamento;
+            seleccionarCatalogo(
+                document.getElementById('id_mascota_edit'),
+                registro.id_mascota,
+                registro.nombre_mascota || 'Mascota'
+            );
+            seleccionarCatalogo(
+                document.getElementById('id_medicamento_edit'),
+                registro.id_medicamento,
+                registro.nombre_medicamento || 'Medicamento'
+            );
             document.getElementById('fecha_aplicacion_edit').value = registro.fecha_aplicacion;
             document.getElementById('proximo_refuerzo_edit').value = registro.proximo_refuerzo;
-            
+
             document.getElementById('card-edicion').classList.remove('d-none');
             window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (error) {
+            console.error('No se pudo cargar el plan para editar:', error);
+            Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudo cargar el plan sanitario para editar.' });
         }
     }
 

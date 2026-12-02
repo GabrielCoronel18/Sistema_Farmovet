@@ -15,6 +15,7 @@ class MedicamentoModel extends ConexionBD {
 
 	use Validation;
 	use MedicamentoValidation;
+	
 	public function agregarMedicamento(string $nombre,int $tipo, int $presentacion, int $estado = 1) {
 		$this->nombre = $nombre;
         $this->tipo = $tipo;

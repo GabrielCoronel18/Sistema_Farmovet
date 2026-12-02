@@ -2,30 +2,57 @@
 namespace Gabriel\SistemaFarmovet\controller;
 
 use Gabriel\SistemaFarmovet\model\PlanSanitarioModel;
-use Gabriel\SistemaFarmovet\helpers\traits\Validation;
-use Gabriel\SistemaFarmovet\helpers\traits\PlanSanitarioValidation;
 use function Gabriel\SistemaFarmovet\helpers\verificarRol;
 
-require_once __DIR__ . '/../model/PlanSanitarioModel.php';
+    $modelo = new PlanSanitarioModel();
 
-class PlanSanitarioController {
-    use Validation;
-    use PlanSanitarioValidation;
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['obtenerPorId'])) {
+            verificarRol([1,2,3]);
+            header('Content-Type: application/json');
 
-    private $modelo;
+            $idPlan = $_POST['id_plan'] ?? null;
 
-    public function __construct() {
-        $this->modelo = new PlanSanitarioModel();
-    }
+            
+            if ($idPlan === false || $idPlan === null || $idPlan < 1) {
+               
+                echo json_encode(["status" => "error", "mensaje" => "El ID del plan no es válido."]);
+                exit;
+            }
 
-    public function procesar() {
-        // Manejador de llamadas asíncronas vía Fetch API (JSON)
+            try {
+                $plan = $modelo->consultarPlanPorId($idPlan);
+                if (!$plan) {
+                    
+                    echo json_encode(["status" => "error", "mensaje" => "No se encontró el plan sanitario."]);
+                    exit;
+                }
+                echo json_encode(["status" => "success", "data" => $plan]);
+            } catch (\Throwable $error) {
+                
+                echo json_encode(["status" => "error", "mensaje" => "No se pudo consultar el plan sanitario."]);
+            }
+            exit;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['obtenerCatalogos'])) {
+            verificarRol([1,2,3]);
+            header('Content-Type: application/json');
+
+            try {
+                echo json_encode(["status" => "success", "data" => $modelo->obtenerCatalogos()]);
+            } catch (\Throwable $error) {
+           
+                echo json_encode(["status" => "error", "mensaje" => "No se pudieron cargar los catálogos."]);
+            }
+            exit;
+        }
+
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['obtener']) || isset($_POST['action_form']) || isset($_POST['eliminar']))) {
 
          verificarRol([1,2,3]);
-         
+
             header('Content-Type: application/json');
-            
+
             if (isset($_POST['obtener'])) {
                 try {
                     $draw = (int) ($_POST['draw'] ?? 1);
@@ -33,16 +60,16 @@ class PlanSanitarioController {
                     $length = (int) ($_POST['length'] ?? 10);
                     $length = in_array($length, [5, 10, 20], true) ? $length : 10;
                     $busqueda = trim((string) ($_POST['search']['value'] ?? ''));
-                    $recordsTotal = $this->modelo->contarPlanesSanitarios();
-                    $planes = $this->modelo->consultarPlanes($busqueda, $start, $length);
+                    $recordsTotal = $modelo->contarPlanesSanitarios();
+                    $planes = $modelo->consultarPlanes($busqueda, $start, $length);
                     echo json_encode([
                         "draw" => $draw,
                         "recordsTotal" => $recordsTotal,
                         "recordsFiltered" => $busqueda !== ''
-                            ? $this->modelo->contarPlanesSanitarios($busqueda)
+                            ? $modelo->contarPlanesSanitarios($busqueda)
                             : $recordsTotal,
                         "data" => $planes,
-                        "pendingCount" => $this->modelo->contarPlanesPendientes()
+                        "pendingCount" => $modelo->contarPlanesPendientes()
                     ]);
                 } catch (\Throwable $error) {
                     error_log("No se pudieron consultar los planes sanitarios: " . $error->getMessage());
@@ -68,18 +95,18 @@ class PlanSanitarioController {
                 $fechaAplicacion = trim($_POST['fecha_aplicacion'] ?? '');
                 $proximoRefuerzo = trim($_POST['proximo_refuerzo'] ?? '');
 
-                $this->clearErrors();
-                $this->validateIdPlanSanitario($idMascota, 'id_mascota');
-                $this->validateIdPlanSanitario($idMedicamento, 'id_medicamento');
-                $this->validateFechaPlanSanitario($fechaAplicacion, 'fecha_aplicacion');
-                $this->validateFechaPlanSanitario($proximoRefuerzo, 'proximo_refuerzo');
-                $this->validateRangoFechasPlanSanitario($fechaAplicacion, $proximoRefuerzo);
+                $modelo->clearErrors();
+                $modelo->validateIdPlanSanitario($idMascota, 'id_mascota');
+                $modelo->validateIdPlanSanitario($idMedicamento, 'id_medicamento');
+                $modelo->validateFechaPlanSanitario($fechaAplicacion, 'fecha_aplicacion');
+                $modelo->validateFechaPlanSanitario($proximoRefuerzo, 'proximo_refuerzo');
+                $modelo->validateRangoFechasPlanSanitario($fechaAplicacion, $proximoRefuerzo);
 
-                if (!empty($this->getErrors())) {
-                    echo json_encode(["status" => "error", "errors" => $this->getErrors()]);
+                if (!empty($modelo->getErrors())) {
+                    echo json_encode(["status" => "error", "errors" => $modelo->getErrors()]);
                     exit;
                 }
-                $res = $this->modelo->registrarPlan($_POST);
+                $res = $modelo->registrarPlan($_POST);
                 echo json_encode([
                     "status" => $res ? "success" : "error",
                     "mensaje" => $res ? "" : "No se pudo guardar el plan sanitario."
@@ -97,19 +124,19 @@ class PlanSanitarioController {
                 $fechaAplicacion = trim($_POST['fecha_aplicacion'] ?? '');
                 $proximoRefuerzo = trim($_POST['proximo_refuerzo'] ?? '');
 
-                $this->clearErrors();
-                $this->validateIdPlanSanitario($idPlan, 'id_plan');
-                $this->validateIdPlanSanitario($idMascota, 'id_mascota');
-                $this->validateIdPlanSanitario($idMedicamento, 'id_medicamento');
-                $this->validateFechaPlanSanitario($fechaAplicacion, 'fecha_aplicacion');
-                $this->validateFechaPlanSanitario($proximoRefuerzo, 'proximo_refuerzo');
-                $this->validateRangoFechasPlanSanitario($fechaAplicacion, $proximoRefuerzo);
+                $modelo->clearErrors();
+                $modelo->validateIdPlanSanitario($idPlan, 'id_plan');
+                $modelo->validateIdPlanSanitario($idMascota, 'id_mascota');
+                $modelo->validateIdPlanSanitario($idMedicamento, 'id_medicamento');
+                $modelo->validateFechaPlanSanitario($fechaAplicacion, 'fecha_aplicacion');
+                $modelo->validateFechaPlanSanitario($proximoRefuerzo, 'proximo_refuerzo');
+                $modelo->validateRangoFechasPlanSanitario($fechaAplicacion, $proximoRefuerzo);
 
-                if (!empty($this->getErrors())) {
-                    echo json_encode(["status" => "error", "errors" => $this->getErrors()]);
+                if (!empty($modelo->getErrors())) {
+                    echo json_encode(["status" => "error", "errors" => $modelo->getErrors()]);
                     exit;
                 }
-                $res = $this->modelo->actualizarPlan($_POST);
+                $res = $modelo->actualizarPlan($_POST);
                 echo json_encode([
                     "status" => $res ? "success" : "error",
                     "mensaje" => $res ? "" : "No se pudo actualizar el plan sanitario."
@@ -121,18 +148,10 @@ class PlanSanitarioController {
 
            verificarRol([1,2]);
 
-                $res = $this->modelo->eliminarPlan($_POST['id_plan']);
+                $res = $modelo->eliminarPlan($_POST['id_plan']);
                 echo json_encode(["status" => $res ? "success" : "error"]);
                 exit;
             }
-        } // <- Aquí cierra el if de los POST
+        }
 
-        // LINEA 52: Cambia "AgenteView.php" por "PlanSanitarioView.php"
-        // Ajustamos el nombre exacto con el guion bajo tal como lo tienes guardado
-        require_once __DIR__ . '/../view/Plan_sanitarioView.php'; 
-    }
-}
-
-// Disparador del FrontController
-$controladorPlan = new PlanSanitarioController();
-$controladorPlan->procesar();
+        require_once __DIR__ . '/../view/Plan_sanitarioView.php';

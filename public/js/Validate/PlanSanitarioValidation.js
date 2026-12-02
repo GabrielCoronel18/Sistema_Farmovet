@@ -35,8 +35,8 @@ $(function () {
                 proximo_refuerzo: { required: true, dateISO: true, fechaRefuerzo: true }
             },
             messages: {
-                id_mascota: "Ingrese un ID de mascota válido.",
-                id_medicamento: "Ingrese un ID de medicamento válido.",
+                id_mascota: "Ingrese una mascota válida.",
+                id_medicamento: "Ingrese un medicamento válido.",
                 fecha_aplicacion: {
                     required: "Ingrese una fecha válida.",
                     dateISO: "Ingrese una fecha válida."

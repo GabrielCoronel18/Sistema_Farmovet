@@ -24,11 +24,13 @@ $EnfSufridasModel = new EnfermedadesPadecidasModel();
     $start = max(0, (int) ($_POST["start"] ?? 0));
     $limitacion = (int) ($_POST["length"] ?? $_POST["limite"] ?? 5);
     $limitacion = in_array($limitacion, [5, 10, 20], true) ? $limitacion : 5;
+    
     $pagina = isset($_POST["draw"])
         ? (int) floor($start / $limitacion) + 1
         : max(1, (int) ($_POST["pagina"] ?? 1));
 
     $param = trim((string) ($_POST["search"]["value"] ?? $_POST["parametro"] ?? ""));
+    
     $idFiltrado = $param !== "" ? decodificarId($param) : null;
     if ($idFiltrado !== null) {
         $param = (string) $idFiltrado;

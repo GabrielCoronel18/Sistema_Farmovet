@@ -55,12 +55,7 @@ class ReporteConsulta
         return (int) $valor === 1 ? 'Sí' : 'No';
     }
 
-    /**
-     * Clasifica los diagnósticos por tipo:
-     * - tentativo (dx tentativo / tentativo)
-     * - diferencial (dx diferencial / dx diferenciales / diferencial / diferenciales)
-     * - definitivo (definitivo / dx definitivo / diagnostico definitivo)
-     */
+  
     private function clasificarDiagnosticos(array $diagnosticos): array
     {
         $grupos = [

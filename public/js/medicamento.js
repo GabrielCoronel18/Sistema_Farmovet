@@ -50,7 +50,6 @@ if (tieneAcciones) {
 }
 
 const tabla = tablaMedicamentos.DataTable({
-	
 	serverSide: true,
 	autoWidth: false,
 	scrollX: true,

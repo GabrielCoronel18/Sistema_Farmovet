@@ -20,6 +20,7 @@ if (isset($_POST["obtener"])) {
     $pagina = (int) floor($start / $length) + 1;
 
     $param = trim((string) ($_POST["search"]["value"] ?? ""));
+    
     $tieneFiltro = $param !== "";
 
     $resultados = $tieneFiltro
@@ -66,13 +67,16 @@ if (isset($_POST["agregar"])) {
     }
 
     $errors = $medicamentoModel->getErrors();
+    
     if(!empty($errors)) {
         echo json_encode([
             "status" => "error",
             "errors" => $errors
         ]);
         exit;
+
     }
+    
     $resultado = $medicamentoModel->agregarMedicamento($nombre, $tipo, $presentacion, $estado);
     echo json_encode(["status" => $resultado ? "success" : "error"]);
     exit;
